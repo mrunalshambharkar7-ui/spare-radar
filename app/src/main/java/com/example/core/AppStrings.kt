@@ -63,6 +63,15 @@ data class UiStrings(
     val moneySaved: String,
     val dualRoleShare: String,
     val adaptiveWeightsTitle: String,
+    val shareAppApk: String,
+    val shareAppApkTitle: String,
+    val shareAppApkSubtitle: String,
+    val shareApkViaWhatsApp: String,
+    val shareApkViaTelegram: String,
+    val shareApkMoreApps: String,
+    val shareApkInstallNote: String,
+    val shareApkPreparing: String,
+    val shareApkSplitNote: String,
 )
 
 fun stringsFor(langCode: String): UiStrings = when (langCode) {
@@ -126,6 +135,15 @@ fun stringsFor(langCode: String): UiStrings = when (langCode) {
         moneySaved = "कुल बचत",
         dualRoleShare = "खरीद+बिक्री सदस्य",
         adaptiveWeightsTitle = "AI रैंकिंग वेट्स (लाइव लर्निंग)",
+        shareAppApk = "ऐप APK शेयर करें",
+        shareAppApkTitle = "SpareRadar ऐप पैकेज शेयर करें",
+        shareAppApkSubtitle = "सीधे Telegram या WhatsApp से दूसरे Android मोबाइल पर इंस्टॉल करने के लिए भेजें।",
+        shareApkViaWhatsApp = "WhatsApp से APK भेजें",
+        shareApkViaTelegram = "Telegram से APK भेजें",
+        shareApkMoreApps = "अन्य ऐप (Quick Share, Drive...)",
+        shareApkInstallNote = "प्राप्तकर्ता को पहली बार WhatsApp/Telegram से 'अज्ञात ऐप्स इंस्टॉल करें' की अनुमति देनी पड़ सकती है।",
+        shareApkPreparing = "APK फ़ाइल तैयार की जा रही है…",
+        shareApkSplitNote = "यह इंस्टॉल स्प्लिट पैकेज के रूप में है। एकल फ़ाइल शेयर करने के लिए सभी भाग भेजे जाएंगे।",
     )
     "mr" -> UiStrings(
         langCode = "mr",
@@ -187,6 +205,15 @@ fun stringsFor(langCode: String): UiStrings = when (langCode) {
         moneySaved = "एकूण बचत",
         dualRoleShare = "खरेदी+विक्री सदस्य",
         adaptiveWeightsTitle = "AI रँकिंग वेट्स (लाइव्ह लर्निंग)",
+        shareAppApk = "अॅप APK शेअर करा",
+        shareAppApkTitle = "SpareRadar अॅप पॅकेज शेअर करा",
+        shareAppApkSubtitle = "इतर Android मोबाईलवर थेट इन्स्टॉल करण्यासाठी Telegram किंवा WhatsApp वर पाठवा.",
+        shareApkViaWhatsApp = "WhatsApp वर APK पाठवा",
+        shareApkViaTelegram = "Telegram वर APK पाठवा",
+        shareApkMoreApps = "इतर अॅप्स (Quick Share, Drive...)",
+        shareApkInstallNote = "पहिल्यांदा इन्स्टॉल करताना WhatsApp/Telegram साठी 'अज्ञात अॅप्स इन्स्टॉल करा' परवानगी लागू शकते.",
+        shareApkPreparing = "APK फाईल तयार होत आहे…",
+        shareApkSplitNote = "हे इन्स्टॉल स्प्लिट पॅकेज आहे; सर्व भाग एकत्र पाठवले जातील.",
     )
     else -> UiStrings(
         langCode = "en",
@@ -248,5 +275,14 @@ fun stringsFor(langCode: String): UiStrings = when (langCode) {
         moneySaved = "Money saved",
         dualRoleShare = "Buy+Sell members",
         adaptiveWeightsTitle = "AI Ranking Weights (Live Learning)",
+        shareAppApk = "Share app APK",
+        shareAppApkTitle = "Share SpareRadar Package",
+        shareAppApkSubtitle = "Send this standalone Android APK directly to other devices via Telegram or WhatsApp.",
+        shareApkViaWhatsApp = "Send APK on WhatsApp",
+        shareApkViaTelegram = "Send APK on Telegram",
+        shareApkMoreApps = "More apps (Quick Share, Drive...)",
+        shareApkInstallNote = "Recipients may need to allow 'Install unknown apps' once for WhatsApp or Telegram before opening the APK.",
+        shareApkPreparing = "Preparing APK package…",
+        shareApkSplitNote = "This device uses split APKs; all split files will be attached together.",
     )
 }

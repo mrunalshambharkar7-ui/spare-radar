@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +75,7 @@ import com.example.data.signOutUser
 import com.example.ui.DataUiState
 import com.example.ui.SpareRadarViewModel
 import com.example.ui.components.LanguageSelectorPill
+import com.example.ui.components.ShareApkBottomSheet
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ClusterDashboardScreen
 import com.example.ui.screens.HomeHubScreen
@@ -169,6 +172,7 @@ private fun MainAuthenticatedShell(vm: SpareRadarViewModel) {
     var subScreen by remember { mutableStateOf<SubScreen>(SubScreen.None) }
     var clusterInitialSubTab by remember { mutableIntStateOf(0) }
     var openOrderId by remember { mutableStateOf<String?>(null) }
+    var showShareApkSheet by remember { mutableStateOf(false) }
 
     val strings = stringsFor(langCode)
 
@@ -221,16 +225,30 @@ private fun MainAuthenticatedShell(vm: SpareRadarViewModel) {
                                             Text(
                                                 text = strings.appTitle,
                                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                             Text(
                                                 text = strings.clusterSubtitle,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = RadarTheme.colors.inkMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                         LanguageSelectorPill(currentLang = langCode, onSelect = vm::setLanguage)
+                                        IconButton(
+                                            onClick = { showShareApkSheet = true },
+                                            modifier = Modifier.testTag("share_app_apk_topbar"),
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Share,
+                                                contentDescription = strings.shareAppApk,
+                                                tint = MaterialTheme.colorScheme.secondary,
+                                            )
+                                        }
                                         IconButton(
                                             onClick = { signOutUser(credentialManager, scope) },
                                             modifier = Modifier.testTag("sign_out_button"),
@@ -467,6 +485,7 @@ private fun MainAuthenticatedShell(vm: SpareRadarViewModel) {
                                                 onGoSellLot = { selectedTab = 2 },
                                                 onOpenRequestDetail = { r -> subScreen = SubScreen.RequestDetail(r.id) },
                                                 onOpenLotDetail = { l -> subScreen = SubScreen.LotDetail(l.id) },
+                                                onOpenShareApk = { showShareApkSheet = true },
                                             )
                                             1 -> Mode2LotsScreen(
                                                 lots = snapshot.lots,
@@ -517,6 +536,17 @@ private fun MainAuthenticatedShell(vm: SpareRadarViewModel) {
                         }
                     }
                 }
+            }
+
+            if (showShareApkSheet) {
+                ShareApkBottomSheet(
+                    strings = strings,
+                    onDismiss = { showShareApkSheet = false },
+                    onError = { errMsg ->
+                        showShareApkSheet = false
+                        vm.emitNotice(errMsg)
+                    },
+                )
             }
         }
     }

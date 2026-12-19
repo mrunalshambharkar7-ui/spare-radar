@@ -24,6 +24,7 @@ val CrimsonContainer = Color(0xFFFEF2F2)
 val OnCrimsonContainer = Color(0xFF991B1B)
 
 val WhatsAppGreen = Color(0xFF16A34A)
+val TelegramBlue = Color(0xFF0284C7)
 
 val SurfaceCanvas = Color(0xFFF8FAFC)
 val SurfaceCard = Color(0xFFFFFFFF)

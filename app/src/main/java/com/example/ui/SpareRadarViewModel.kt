@@ -69,6 +69,10 @@ class SpareRadarViewModel(
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
+    fun emitNotice(message: String) {
+        _messages.tryEmit(message)
+    }
+
     private val _filterState = MutableStateFlow(Mode2FilterState())
     val filterState: StateFlow<Mode2FilterState> = _filterState.asStateFlow()
 

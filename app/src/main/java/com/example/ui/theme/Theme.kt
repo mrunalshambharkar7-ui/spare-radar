@@ -23,6 +23,7 @@ data class RadarExtendedColors(
     val lineDownContainer: Color = CrimsonContainer,
     val onLineDownContainer: Color = OnCrimsonContainer,
     val whatsapp: Color = WhatsAppGreen,
+    val telegram: Color = TelegramBlue,
     val borderSubtle: Color = BorderHairline,
     val borderStrong: Color = BorderStrong,
     val inkMuted: Color = InkMuted,

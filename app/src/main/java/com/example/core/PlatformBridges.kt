@@ -1,16 +1,25 @@
 package com.example.core
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import com.example.data.PartLot
 import com.example.data.PartOrder
 import com.example.data.PartRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.InputStream
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -37,6 +46,172 @@ object PlatformBridges {
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(context, "No messaging app found on this device.", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    enum class ApkShareTarget {
+        CHOOSER,
+        WHATSAPP,
+        TELEGRAM,
+    }
+
+    data class ApkPackageInfo(
+        val fileName: String,
+        val sizeLabel: String,
+        val versionName: String,
+        val isSplit: Boolean,
+    )
+
+    private fun resolveVersionName(context: Context): String {
+        return try {
+            val pm = context.packageManager
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, 0)
+            }
+            (info.versionName ?: "1.0").replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        } catch (_: Exception) {
+            "1.0"
+        }
+    }
+
+    fun getInstalledApkInfo(context: Context): ApkPackageInfo {
+        val version = resolveVersionName(context)
+        val appInfo = context.applicationInfo
+        val baseFile = File(appInfo.sourceDir)
+        val splits = appInfo.splitSourceDirs?.map(::File).orEmpty()
+        val totalBytes = baseFile.length() + splits.sumOf { it.length() }
+        val mb = totalBytes / (1024.0 * 1024.0)
+        val sizeText = if (mb >= 1.0) {
+            String.format(Locale.US, "%.1f MB", mb)
+        } else {
+            String.format(Locale.US, "%.0f KB", (totalBytes / 1024.0).coerceAtLeast(1.0))
+        }
+        return ApkPackageInfo(
+            fileName = "SpareRadar-v$version.apk",
+            sizeLabel = sizeText,
+            versionName = version,
+            isSplit = splits.isNotEmpty(),
+        )
+    }
+
+    private fun buildApkShareCaption(langCode: String, versionName: String): String = when (langCode) {
+        "hi" -> "SpareRadar v$versionName (Android APK) — MIDC नागपुर स्पेयर पार्ट रडार। इंस्टॉल करने के लिए APK फ़ाइल पर टैप करें।"
+        "mr" -> "SpareRadar v$versionName (Android APK) — MIDC नागपूर स्पेअर पार्ट रडार. इन्स्टॉल करण्यासाठी APK फाईलवर टॅप करा."
+        else -> "SpareRadar v$versionName (Android APK) — MIDC Nagpur spare part radar. Tap the APK file to install on Android."
+    }
+
+    suspend fun shareAppApk(
+        context: Context,
+        langCode: String,
+        target: ApkShareTarget = ApkShareTarget.CHOOSER,
+        chooserTitle: String = "Share SpareRadar APK",
+    ): Result<Unit> = runCatching {
+        val appContext = context.applicationContext
+        val info = getInstalledApkInfo(appContext)
+        val uris = withContext(Dispatchers.IO) {
+            val dir = File(appContext.cacheDir, "shared_apk")
+            if (dir.exists()) {
+                dir.listFiles()?.forEach { it.delete() }
+            } else {
+                dir.mkdirs()
+            }
+
+            val authority = "${appContext.packageName}.fileprovider"
+            val resultUris = ArrayList<Uri>()
+            val baseSrc = File(appContext.applicationInfo.sourceDir)
+            val baseDest = File(dir, info.fileName)
+            baseSrc.inputStream().use { input ->
+                baseDest.outputStream().use { output ->
+                    input.copyTo(output, bufferSize = 64 * 1024)
+                }
+            }
+            resultUris.add(FileProvider.getUriForFile(appContext, authority, baseDest))
+
+            appContext.applicationInfo.splitSourceDirs?.forEachIndexed { idx, splitPath ->
+                val splitSrc = File(splitPath)
+                if (splitSrc.exists()) {
+                    val splitName = splitSrc.name.takeIf { it.endsWith(".apk") }
+                        ?: "SpareRadar-v${info.versionName}-split-$idx.apk"
+                    val splitDest = File(dir, splitName)
+                    splitSrc.inputStream().use { input ->
+                        splitDest.outputStream().use { output ->
+                            input.copyTo(output, bufferSize = 64 * 1024)
+                        }
+                    }
+                    resultUris.add(FileProvider.getUriForFile(appContext, authority, splitDest))
+                }
+            }
+            resultUris
+        }
+
+        val mimeType = "application/vnd.android.package-archive"
+        val caption = buildApkShareCaption(langCode, info.versionName)
+        val isMulti = uris.size > 1
+        val clip = ClipData.newRawUri("SpareRadar APK", uris.first()).apply {
+            uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+        }
+
+        val baseIntent = if (isMulti) {
+            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = mimeType
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                putExtra(Intent.EXTRA_TEXT, caption)
+                clipData = clip
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } else {
+            Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uris.first())
+                putExtra(Intent.EXTRA_TEXT, caption)
+                clipData = clip
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+
+        withContext(Dispatchers.Main) {
+            val candidatePackages = when (target) {
+                ApkShareTarget.WHATSAPP -> listOf("com.whatsapp", "com.whatsapp.w4b")
+                ApkShareTarget.TELEGRAM -> listOf(
+                    "org.telegram.messenger",
+                    "org.telegram.messenger.web",
+                    "org.thunderdog.challegram",
+                )
+                ApkShareTarget.CHOOSER -> emptyList()
+            }
+
+            if (candidatePackages.isNotEmpty()) {
+                for (pkg in candidatePackages) {
+                    val targeted = Intent(baseIntent).apply {
+                        setPackage(pkg)
+                        if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    val canHandle = targeted.resolveActivity(context.packageManager) != null
+                    if (canHandle) {
+                        try {
+                            context.startActivity(targeted)
+                            return@withContext
+                        } catch (_: ActivityNotFoundException) {
+                            // Try next candidate or chooser fallback
+                        }
+                    }
+                }
+                val appLabel = if (target == ApkShareTarget.WHATSAPP) "WhatsApp" else "Telegram"
+                Toast.makeText(
+                    context,
+                    "$appLabel not found for APK sharing — opening share sheet.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            val chooser = Intent.createChooser(baseIntent, chooserTitle).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
         }
     }
 

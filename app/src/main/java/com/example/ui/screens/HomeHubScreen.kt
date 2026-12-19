@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Radar
@@ -70,6 +71,7 @@ fun HomeHubScreen(
     onGoSellLot: () -> Unit,
     onOpenRequestDetail: (PartRequest) -> Unit,
     onOpenLotDetail: (PartLot) -> Unit,
+    onOpenShareApk: () -> Unit,
 ) {
     val context = LocalContext.current
     val metrics = snapshot.metrics
@@ -192,6 +194,21 @@ fun HomeHubScreen(
                         Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(strings.shareMenuWhatsApp, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onOpenShareApk,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("share_app_apk_button"),
+                    ) {
+                        Icon(Icons.Rounded.Android, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.shareAppApk, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
